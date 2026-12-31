@@ -18,7 +18,7 @@ main{max-width:1240px;margin:auto;padding:14px 16px 32px;display:grid;gap:12px}
 header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between}
 #turn{font-size:20px;font-weight:700}#turn[data-h="1"]{color:#8f1220}#turn[data-h="0"]{color:#173a8c}
 #b{display:block;width:100%;height:min(66vh,60vw);min-height:230px;touch-action:manipulation;cursor:crosshair}
-.chip,.near{cursor:pointer}.chip circle{fill:#fff;stroke:var(--ink);stroke-width:.05}.chip:hover circle{fill:#ffe08a}.chip text{font:700 .3px "Alegreya Sans",sans-serif;text-anchor:middle;fill:var(--ink)}
+.chip,.near{cursor:pointer}.chip circle{fill:#fff;stroke:var(--ink);stroke-width:.05}.chip:hover circle{fill:#ffe08a}.chip text{font:700 .56px "Alegreya Sans",sans-serif;text-anchor:middle;fill:var(--ink)}
 </style>
 <main>
 <header><h1>Sphinx Game: <span>Lapis vs. Rufus</span></h1><p id="turn" aria-live="polite"></p></header>
@@ -42,7 +42,7 @@ header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-con
 <label for="p1">Rufus, red<select id="p1"><option value="human">Person<option value="casual" selected>Casual AI<option value="strong">Strong AI</select></label>
 </div>
 <p><b>Rules.</b> Lapis Lazuli (blue) vs. Rufus Rothman (red). Lapis places left-handed sphinxes and Rufus right-handed ones, in turn, on any free cells. Lapis plays first. If the new sphinx shares an edge with sphinxes of the opposite color, it may slide together with any one or more of them, your choice, any distance in one direction, until the edge or another sphinx blocks the way. Those you leave behind stay put. If you cannot place, you lose.</p>
-<p><b>Controls.</b> Pick an orientation (or press R or L to change orientation), point at the board and click. When a slide is possible, numbered circles show where the new sphinx can end up: click one, or choose Stay here. If your sphinx touches several of the opposite color, click an outlined one to add it to the slide (dark outline) or leave it behind (gray outline).</p>
+<p><b>Controls.</b> Pick an orientation (or press R or L to change orientation), point at the board and click. When a slide is possible, the sphinxes outlined in yellow slide together. Click ✓ on one to leave it behind, or + to bring it along. The numbered circles show how far the group can go: point at one to see the result, then click to slide, or choose Stay here. On a touch screen, tap a circle to see the result and tap it again to slide.</p>
 <p id="credit">© 2026 Greg Huber. Official address: <a href="https://gerghuber.github.io/sphinx-game/">gerghuber.github.io/sphinx-game</a></p>
 </main>
 <script>
@@ -178,11 +178,20 @@ const setFrame = () => { E.build(G.frame); svg.setAttribute('viewBox', box().joi
 const human = h => $('p' + h).value === 'human';
 const over = () => !free.length;
 const same = (a, b) => a.length === b.length && a.every(q => b.includes(q));
+const live = () => pend ? pend.opts.filter(o => same(o.from, pend.sel)) : [];
+const chipXY = o => mid(E.F.P[o.moved[o.moved.length - 1]].c), R = .43, YEL = '#ffd257';
+// a check or plus mark on a touching sphinx, on the cell farthest from the numbered circles
+const badge = (n, on, chips) => { let b = null, bd = -1; for (const c of E.F.P[n].c) { const v = E.verts(c).map(xy), q = [(v[0][0] + v[1][0] + v[2][0]) / 3, (v[0][1] + v[1][1] + v[2][1]) / 3], d = Math.min(9, ...chips.map(p => Math.hypot(p[0] - q[0], p[1] - q[1]))); if (d > bd + 1e-6) { bd = d; b = q; } }
+  const [x, y] = b, k = .13; return `<g transform="translate(${x} ${y})"><circle r=".29" fill="${on ? YEL : '#fff'}" stroke="#17151f" stroke-width=".05"/><path d="${on ? `M${-k} .01L-.03 ${k - .02}L${k + .02} ${-k + .02}` : `M${-k} 0H${k}M0 ${-k}V${k}`}" fill="none" stroke="#17151f" stroke-width=".08" stroke-linecap="round" stroke-linejoin="round"/></g>`; };
 const draw = () => {
-  let s = base; const opts = pend ? pend.opts.filter(o => same(o.from, pend.sel)) : [];
-  for (const n of G.t) if (!pend || !pend.near.includes(n)) s += tile(n, G.last && G.last.includes(n) ? { ring: '#ffd257' } : {});
-  if (pend) { for (const n of pend.near) if (!pend.sel.includes(n)) s += `<g class="near">${tile(n, { ring: '#8d8aa0' })}</g>`; for (const n of pend.sel) s += `<g class="near">${tile(n, { ring: '#1b1830' })}</g>`; s += tile(pend.p, { ring: '#1b1830' });
-    for (const o of opts) { const q = mid(E.F.P[o.moved[o.moved.length - 1]].c); s += `<g class="chip" data-o="${pend.opts.indexOf(o)}"><circle cx="${q[0]}" cy="${q[1]}" r=".3"/><text x="${q[0]}" y="${q[1] + .1}" font-size=".3">${o.m}</text></g>`; } }
+  let s = base; const opts = live(), pv = pend && opts.includes(pend.pv) ? pend.pv : null;
+  for (const n of G.t) if (!pend || !pend.near.includes(n)) s += tile(n, !pend && G.last && G.last.includes(n) ? { ring: YEL } : {});
+  if (pend) { const chips = opts.map(chipXY);
+    for (const n of pend.near) if (!pend.sel.includes(n)) s += `<g class="near">${tile(n, { op: .45 })}${badge(n, false, chips)}</g>`;
+    const go = { ring: YEL, op: pv ? .3 : 1 }; for (const n of pend.sel) s += `<g class="near">${tile(n, go)}</g>`; s += tile(pend.p, go);
+    if (pv) s += `<g pointer-events="none">${pv.moved.map(n => tile(n, { ring: YEL })).join('')}</g>`;
+    for (const n of pend.sel) s += `<g class="near" data-b="${n}">${badge(n, true, chips)}</g>`;
+    for (const o of opts) { const q = chipXY(o), on = o === pv; s += `<g class="chip"><circle cx="${q[0]}" cy="${q[1]}" r="${R}"${on ? ` style="fill:${YEL}"` : ''}/><text x="${q[0]}" y="${q[1] + .19}">${o.m}</text></g>`; } }
   else if (hover !== null && !busy && !over()) s += tile(hover, { op: .5 });
   svg.innerHTML = s;
 };
@@ -192,7 +201,7 @@ const show = () => {
   free = E.free(G.t, G.h); const T = $('turn'); T.dataset.h = over() ? 1 - G.h : G.h;
   T.textContent = over() ? `${NAME[1 - G.h]} wins: ${NAME[G.h]} cannot place` : `${NAME[G.h]} ${G.t.length ? 'to place' : 'goes first'}${human(G.h) ? '' : ' (computer)'}`;
   $('stay').hidden = $('back').hidden = !pend; $('undo').disabled = !G.hist.length && !pend;
-  if (pend) $('msg').textContent = !pend.sel.length ? 'No sphinx chosen to slide. Click an outlined one, or stay here.' : (pend.opts.some(o => same(o.from, pend.sel)) ? 'Click a numbered circle to slide, or stay here.' : 'This group cannot slide.') + (pend.near.length > 1 ? ' Click an outlined sphinx to add it to the slide or leave it behind.' : '');
+  if (pend) { const k = pend.sel.length, n = pend.near.length; $('msg').textContent = pend.pv ? 'Preview. Tap the same circle again to slide there.' : !k ? 'Nothing will slide. Click a + to bring that sphinx along, or stay here.' : (live().length ? 'Yellow slides together. Click a numbered circle, or stay here.' : 'This group cannot slide.') + (n > 1 ? ' Click \u2713 to leave a sphinx behind, + to bring it along.' : ''); }
   else $('msg').textContent = over() ? `${G.t.length} sphinxes placed.` : '';
   $('open').textContent = `L: ${E.moverCount(G.t, 0)}, R: ${E.moverCount(G.t, 1)}`;
   pickers(); draw();
@@ -234,11 +243,12 @@ const place = n => { const o = E.slides(G.t, n); if (!o.length) return commit({ 
 const near = e => { const m = svg.getScreenCTM(); if (!m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); let b = null, bd = 1.7;
   for (const n of free) { const P = E.F.P[n]; if (P.k % 6 !== ori) continue; const q = mid(P.c), d = (q[0] - p.x) ** 2 + (q[1] - p.y) ** 2; if (d < bd) { bd = d; b = n; } } return b; };
 const mine = () => !busy && !over() && human(G.h);
-let ptr = null;
-svg.addEventListener('pointermove', e => { ptr = e; if (!mine() || pend || e.pointerType === 'touch') return; const n = near(e); if (n !== hover) { hover = n; draw(); } });
-svg.addEventListener('pointerleave', () => { ptr = null; if (hover !== null) { hover = null; draw(); } });
-svg.addEventListener('click', e => { if (!mine()) return; if (pend) { const c = e.target.closest('.chip'); if (c) return commit(pend.opts[+c.dataset.o]);
-    const g = e.target.closest('.near'); if (g) { const q = +g.querySelector('[data-n]').dataset.n; pend.sel = pend.sel.includes(q) ? pend.sel.filter(z => z !== q) : [...pend.sel, q]; show(); } return; } const n = near(e); if (n !== null) place(n); else $('msg').textContent = 'That orientation does not fit there.'; });
+const chipAt = e => { const m = svg.getScreenCTM(); if (!m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); let b = null, bd = Math.max(R + .05, 14 / m.a); for (const o of live()) { const q = chipXY(o), d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d < bd) { bd = d; b = o; } } return b; };
+let ptr = null, touch = false; svg.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; });
+svg.addEventListener('pointermove', e => { ptr = e; if (!mine() || e.pointerType === 'touch') return; if (pend) { const o = chipAt(e); if (o !== (pend.pv ?? null)) { pend.pv = o; draw(); } return; } const n = near(e); if (n !== hover) { hover = n; draw(); } });
+svg.addEventListener('pointerleave', () => { ptr = null; if (hover !== null) { hover = null; draw(); } if (pend?.pv && !touch) { pend.pv = null; draw(); } });
+svg.addEventListener('click', e => { if (!mine()) return; if (pend) { const c = chipAt(e); if (c) { if (touch && pend.pv !== c) { pend.pv = c; return show(); } return commit(c); }
+    const g = e.target.closest('.near'); if (g) { const q = +(g.dataset.b ?? g.querySelector('[data-n]').dataset.n); pend.pv = null; pend.sel = pend.sel.includes(q) ? pend.sel.filter(z => z !== q) : [...pend.sel, q]; show(); } return; } const n = near(e); if (n !== null) place(n); else $('msg').textContent = 'That orientation does not fit there.'; });
 const turnTo = r => { ori = (r + 6) % 6; hover = null; if (ptr && mine() && !pend) hover = near(ptr); pickers(); draw(); };
 $('pick').onclick = e => { const b = e.target.closest('button'); if (b) turnTo(+b.dataset.r); };
 $('stay').onclick = () => commit({ t: [...G.t, pend.p], moved: [pend.p], m: 0 });
