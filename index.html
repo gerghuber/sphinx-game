@@ -38,12 +38,12 @@ header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-con
 <div id="rec"><label><input type="checkbox" id="keep" checked> Save my anonymized game data (moves, game length, etc.) for research on how humans play.</label><span id="recmsg" aria-live="polite"></span><button id="copy">Copy game record</button></div>
 <div id="set">
 <label for="frame">Board<select id="frame"><option value="D6">Diamond 6<option value="D12" selected>Diamond 12<option value="D18">Diamond 18<option value="B6">Butterfly 6<option value="B8">Butterfly 8<option value="B10">Butterfly 10<option value="H6">Hexagon 6<option value="H8">Hexagon 8<option value="H10">Hexagon 10<option value="S6">Sphinx 6<option value="S8">Sphinx 8<option value="S10">Sphinx 10</select></label>
-<label for="p0">Lapis, blue<select id="p0"><option value="human" selected>Person<option value="casual">Casual AI<option value="strong">Strong AI</select></label>
-<label for="p1">Rufus, red<select id="p1"><option value="human">Person<option value="casual" selected>Casual AI<option value="strong">Strong AI</select></label>
+<label for="p0">Lapis, blue<select id="p0"><option value="human" selected>Human<option value="casual">Casual AI<option value="strong">Strong AI</select></label>
+<label for="p1">Rufus, red<select id="p1"><option value="human">Human<option value="casual" selected>Casual AI<option value="strong">Strong AI</select></label>
 </div>
-<p><b>Rules.</b> Lapis Lazuli (blue) vs. Rufus Rothman (red). Lapis places left-handed sphinxes and Rufus right-handed ones, in turn, on any free cells. Lapis plays first. If the new sphinx shares an edge with sphinxes of the opposite color, it may slide together with any one or more of them, your choice, any distance in one direction, until the edge or another sphinx blocks the way. Those you leave behind stay put. If you cannot place, you lose.</p>
-<p><b>Misère.</b> Press Misère before the first move to reverse the ending: if you cannot place, you win. Press it again to switch it off. Once the first move is made, the choice is fixed for that game.</p>
-<p><b>Controls.</b> Pick an orientation (or press R or L to change orientation), point at the board and click. When a slide is possible, the sphinxes outlined in yellow slide together. Click ✓ on one to leave it behind, or + to bring it along. The numbered circles show how far the group can go: point at one to see the result, then click to slide, or choose Stay here. On a touch screen, tap a circle to see the result and tap it again to slide.</p>
+<p><b>Rules:</b> Lapis Lazuli (blue) vs. Rufus Rothman (red). Lapis places left-handed sphinxes and Rufus right-handed ones, in turn, on any free cells. Lapis plays first. If the newly placed sphinx shares an edge with sphinxes of the opposite color, it may slide together with any one or more of them — your choice — any distance in one direction, until blocked by another sphinx or the board’s edge. The last player able to place a sphinx is the winner.</p>
+<p><b>Misère:</b> Press Misère before the first move to reverse the rule for wins — the last player who places a sphinx is the loser. Once the first sphinx is placed, the choice is fixed till the end of the game.</p>
+<p><b>Controls:</b> Pick an orientation (or press R or L or forward or backward arrows to change orientation), point at the board and click. When a slide is possible, the sphinxes outlined in yellow slide together. Click ✓ on one to leave it behind, or + to bring it along. The numbered circles show how far the group can go: point at one to see the result, then click it to slide, or choose Stay here. On a touch screen, tap a circle to see the result and tap it again to slide.</p>
 <p id="credit">© 2026 Greg Huber. Official address: <a href="https://gerghuber.github.io/sphinx-game/">gerghuber.github.io/sphinx-game</a></p>
 </main>
 <script>
@@ -265,7 +265,7 @@ $('ana').onclick = async () => { if (busy || over() || pend) return; G.helped++;
 const fresh = () => { token++; if (G) store.post(); G = store.fresh({ frame: $('frame').value, t: [], h: 0, hist: [], last: null, mis: false }); clock = Date.now(); pend = hover = null; setFrame(); show(); next(); };
 $('mis').onclick = () => { if (!canMis()) return; G.mis = !G.mis; show(); };
 $('new').onclick = fresh; $('frame').onchange = fresh; $('p0').onchange = $('p1').onchange = () => { G.who = ['p0', 'p1'].map(i => $(i).value); token++; pend = null; show(); next(); };
-addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.ctrlKey || e.metaKey || e.altKey) return; const key = e.key.toLowerCase(); if (key === 'r') turnTo(ori + 1); else if (key === 'l') turnTo(ori - 1); else if (e.key === 'Escape' && pend) back(); });
+addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.ctrlKey || e.metaKey || e.altKey) return; const key = e.key.toLowerCase(); const step = { r: 1, arrowright: 1, l: -1, arrowleft: -1 }[key]; if (step) { if (key.length > 1) e.preventDefault(); turnTo(ori + step); } else if (e.key === 'Escape' && pend) back(); });
 const hot = window.claude?.hot, F = ['frame', 'p1', 'p0'];
 hot?.snapshot(() => ({ v: 3, G, ori, f: F.map(i => $(i).value) }));
 const fresh0 = () => { $('frame').value = 'D12'; fresh(); };
