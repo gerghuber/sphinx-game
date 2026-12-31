@@ -25,7 +25,7 @@ header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-con
 <svg id="b" role="img" aria-label="Game board"></svg>
 <style>
 #row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#pick{display:grid;grid-template-columns:repeat(3,58px);gap:6px}#side{display:grid;grid-template:52px 52px/auto minmax(150px,auto) auto;gap:6px 8px;align-items:center}#open{grid-area:2/2}#turnback{grid-area:2/3;display:flex;gap:8px;width:0}#turnback button{flex:none}@media(max-width:640px){#side{grid-template-rows:52px 52px auto;padding-inline:0}#turnback{grid-area:3/1/auto/-1;width:auto}#side>button{padding:0 10px}}#open{display:flex;justify-content:center;align-items:center;min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:#fff;padding:0 12px;font-size:16px;font-variant-numeric:tabular-nums}#pick button{padding:2px;width:58px;height:52px;border-color:#0000}#pick button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}#pick svg{width:100%;height:100%;display:block}
+#pick{display:grid;grid-template-columns:repeat(3,58px);gap:6px}#side{display:grid;grid-template:52px 52px/auto minmax(150px,auto) auto;gap:6px 8px;align-items:center}#open{grid-area:2/2}#mis{grid-area:2/3}#mis[aria-pressed=true]{background:#ffd257;opacity:1;font-weight:700}#turnback{grid-area:2/4;display:flex;gap:8px;width:0}#turnback button{flex:none}@media(max-width:640px){#side{grid-template-rows:52px 52px auto;padding-inline:0}#turnback{grid-area:3/1/auto/-1;width:auto}#side>button{padding:0 10px}}#open{display:flex;justify-content:center;align-items:center;min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:#fff;padding:0 12px;font-size:16px;font-variant-numeric:tabular-nums}#pick button{padding:2px;width:58px;height:52px;border-color:#0000}#pick button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}#pick svg{width:100%;height:100%;display:block}
 #credit{font-size:15px;border-top:1.5px solid var(--ink);padding-top:12px}#credit a{color:inherit}
 #msg{min-height:26px}
 #rec{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:15px}#rec label{display:flex;gap:8px;align-items:center}#keep{width:20px;height:20px;flex:none;accent-color:var(--ink)}#recmsg{font-weight:700}#copy{margin-left:auto;font-size:15px}
@@ -34,7 +34,7 @@ header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-con
 </style>
 <p id="msg" aria-live="polite"></p>
 <div id="row"><div id="pick" role="group" aria-label="Orientation of your sphinx"></div>
-<div id="side"><button id="undo">Undo</button><button id="ana">Who is ahead?</button><button id="new">New game</button><output id="open" aria-label="Open positions"></output><div id="turnback"><button id="stay" hidden>Stay here</button><button id="back" hidden>Take back</button></div></div></div>
+<div id="side"><button id="undo">Undo</button><button id="ana">Who is ahead?</button><button id="new">New game</button><output id="open" aria-label="Open positions"></output><button id="mis" aria-pressed="false" title="In this game, whoever cannot place wins">Misère</button><div id="turnback"><button id="stay" hidden>Stay here</button><button id="back" hidden>Take back</button></div></div></div>
 <div id="rec"><label><input type="checkbox" id="keep" checked> Save my anonymized game data (moves, game length, etc.) for research on how humans play.</label><span id="recmsg" aria-live="polite"></span><button id="copy">Copy game record</button></div>
 <div id="set">
 <label for="frame">Board<select id="frame"><option value="D6">Diamond 6<option value="D12" selected>Diamond 12<option value="D18">Diamond 18<option value="B6">Butterfly 6<option value="B8">Butterfly 8<option value="B10">Butterfly 10<option value="H6">Hexagon 6<option value="H8">Hexagon 8<option value="H10">Hexagon 10<option value="S6">Sphinx 6<option value="S8">Sphinx 8<option value="S10">Sphinx 10</select></label>
@@ -42,6 +42,7 @@ header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-con
 <label for="p1">Rufus, red<select id="p1"><option value="human">Person<option value="casual" selected>Casual AI<option value="strong">Strong AI</select></label>
 </div>
 <p><b>Rules.</b> Lapis Lazuli (blue) vs. Rufus Rothman (red). Lapis places left-handed sphinxes and Rufus right-handed ones, in turn, on any free cells. Lapis plays first. If the new sphinx shares an edge with sphinxes of the opposite color, it may slide together with any one or more of them, your choice, any distance in one direction, until the edge or another sphinx blocks the way. Those you leave behind stay put. If you cannot place, you lose.</p>
+<p><b>Misère.</b> Press Misère before the first move to reverse the ending: if you cannot place, you win. Press it again to switch it off. Once the first move is made, the choice is fixed for that game.</p>
 <p><b>Controls.</b> Pick an orientation (or press R or L to change orientation), point at the board and click. When a slide is possible, the sphinxes outlined in yellow slide together. Click ✓ on one to leave it behind, or + to bring it along. The numbered circles show how far the group can go: point at one to see the result, then click to slide, or choose Stay here. On a touch screen, tap a circle to see the result and tap it again to slide.</p>
 <p id="credit">© 2026 Greg Huber. Official address: <a href="https://gerghuber.github.io/sphinx-game/">gerghuber.github.io/sphinx-game</a></p>
 </main>
@@ -68,8 +69,9 @@ const ENG = () => {
           : a >= 0 && b >= 0 && a + b <= 3 * n && b <= 2 * n) && (k !== 'S' || (j < n || i + j + u < 2 * n))) o.push([i, j, u]);
     return o;
   };
-  let F = null, W = 4, memo = new Map();
+  let F = null, W = 4, memo = new Map(), mis = false; // a board name ending in * means misere play: if you cannot place, you win
   const build = name => {
+    const star = name.endsWith('*'); if (star) name = name.slice(0, -1); if (star !== mis) { mis = star; memo = new Map(); }
     if (F && F.name === name) return F;
     memo = new Map();
     const cells = frameCells(name), id = new Map(cells.map((c, k) => [c.join(), k])), P = [], key = new Map(); W = Math.ceil(cells.length / 32);
@@ -107,7 +109,8 @@ const ENG = () => {
     if ((++nodes & 15) === 0 && Date.now() > end) throw TIME;
     const k = String.fromCharCode(h, ...[...t].sort((a, b) => a - b)); const f = memo.get(k); if (f !== undefined) return f;
     let r = false; const c = [];
-    for (const m of moves(t, h)) { const o = occOf(m.t), e = mob(o, 1 - h); if (!e) { r = true; break; } c.push([2 * e - mob(o, h), m.t]); }
+    for (const m of moves(t, h)) { const o = occOf(m.t), e = mob(o, 1 - h); if (!e) { if (mis) { r = null; continue; } r = true; break; } c.push([mis ? 2 * mob(o, h) - e : 2 * e - mob(o, h), m.t]); }
+    if (mis) r = r === false && !c.length; // stuck: the mover wins; r is null if some move leaves the opponent stuck
     if (!r) { c.sort((a, b) => a[0] - b[0]); for (const x of c) if (!win(x[1], 1 - h)) { r = true; break; } }
     if (memo.size > 1.5e6) memo.clear(); memo.set(k, r); return r;
   };
@@ -124,24 +127,24 @@ const ENG = () => {
       for (;;) {
         let best = -1, bv = -1e9; const A = L[s];
         for (let k = 0; k < K && len[s]; k++) { const x = Math.floor(Math.random() * len[s]), p = A[x]; if (dead[p]) { A[x] = A[--len[s]]; k--; continue; }
-          let v = Math.random(); for (const q of C[p]) if (!dead[q]) v += side[q] === s ? -1 : 1; if (v > bv) { bv = v; best = p; } }
+          let v = Math.random(); for (const q of C[p]) if (!dead[q]) v += (side[q] === s) === mis ? 1 : -1; if (v > bv) { bv = v; best = p; } }
         if (best < 0) break; for (const q of C[best]) dead[q] = 1; s = 1 - s;
       }
-      if (s !== h) w++;
+      if ((s !== h) !== mis) w++;
     }
     return [w, g];
   };
   const estimate = (name, t, h, ms) => { build(name); const t0 = Date.now(), o = occOf(t);
     if (mob(o, 0) + mob(o, 1) <= 150) { const r = solve(name, t, h, ms * .5); if (r !== null) return { exact: true, win: r }; }
     // Best reply for the side to move, then best answer to it: each search flatters its own side, so take the mean of the two.
-    clash(); const stop = Date.now() + Math.max(ms - (Date.now() - t0), ms * .5), a = bestReply(t, h, (Date.now() + stop) / 2), b = moves(a.t, 1 - h).length ? bestReply(a.t, 1 - h, stop) : { p: 0, g: 0 };
+    clash(); const stop = Date.now() + Math.max(ms - (Date.now() - t0), ms * .5), a = bestReply(t, h, (Date.now() + stop) / 2), b = moves(a.t, 1 - h).length ? bestReply(a.t, 1 - h, stop) : { p: mis ? 1 : 0, g: 0 };
     return { exact: false, p: (a.p + 1 - b.p) / 2, games: a.n + (b.n || 0) }; };
   // spend the games on the most promising of the 16 best-looking moves
   const bestReply = (t, h, stop) => {
     const M = some(moves(t, h), 1200).map(m => ({ t: m.t, v: val(m.t, h) + Math.random(), w: 0, g: 0 })).sort((a, b) => b.v - a.v).slice(0, 16); let n = 0;
     do { let b = M[0], bu = -1; for (const m of M) { const u = m.g ? m.w / m.g + Math.sqrt(.5 * Math.log(n) / m.g) : 9; if (u > bu) { bu = u; b = m; } } const [w, g] = rollouts(b.t, 1 - h, 8, 8, stop); b.w += g - w; b.g += g; n += g; if (!g) break; } while (Date.now() < stop);
     const b = M.reduce((a, m) => m.g > a.g ? m : a); return { t: b.t, p: b.g ? b.w / b.g : .5, g: b.g, n }; };
-  const val = (t, h) => { const o = occOf(t), e = mob(o, 1 - h); return e ? mob(o, h) - e : 1e6; };
+  const val = (t, h) => { const o = occOf(t), e = mob(o, 1 - h); return mis ? (e ? e - mob(o, h) : -1e6) : e ? mob(o, h) - e : 1e6; };
   // on large boards, look at a random sample of the moves so that a turn stays short
   const some = (L, n) => { if (L.length <= n) return L; for (let k = 0; k < n; k++) { const j = k + Math.floor(Math.random() * (L.length - k)); [L[k], L[j]] = [L[j], L[k]]; } return L.slice(0, n); };
   const choose = (name, t, h, level, ms) => {
@@ -150,7 +153,7 @@ const ENG = () => {
     if (level === 'casual') return { m: M[Math.floor(Math.random() * Math.max(1, M.length / 4))].m };
     const t0 = Date.now(), o = occOf(t); end = t0 + ms * .65;
     if (mob(o, 0) + mob(o, 1) <= 150) try { for (const x of M) if (!win(x.m.t, 1 - h)) return { m: x.m, proven: true }; return { m: M[0].m, proven: false }; } catch (e) { if (e !== TIME) throw e; }
-    let best = null; for (const x of M.slice(0, 24)) { let w = 1e9; for (const y of some(moves(x.m.t, 1 - h), 300)) { w = Math.min(w, -val(y.t, 1 - h)); if (best && w <= best.w) break; } if (!best || w > best.w) best = { w, m: x.m }; if (Date.now() > t0 + ms) break; }
+    let best = null; for (const x of M.slice(0, 24)) { const R = moves(x.m.t, 1 - h); let w = R.length || !mis ? 1e9 : -1e9; for (const y of some(R, 300)) { w = Math.min(w, -val(y.t, 1 - h)); if (best && w <= best.w) break; } if (!best || w > best.w) best = { w, m: x.m }; if (Date.now() > t0 + ms) break; }
     return { m: best.m };
   };
   return { build, verts, STATES, DIRS, free, touching, slides, moves, solve, choose, estimate, rollouts, moverCount: (t, h) => mob(occOf(t), h), get F() { return F; }, get nodes() { return nodes; } };
@@ -176,7 +179,9 @@ const setFrame = () => { E.build(G.frame); svg.setAttribute('viewBox', box().joi
   for (const c of E.F.cells) { const v = E.verts(c); for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) { const k = [v[a], v[b]].map(String).sort().join('|'); if (!seen.has(k)) { seen.add(k); d += 'M' + pts([v[a]]) + 'L' + pts([v[b]]); } } }
   base = `<polygon points="${pts(outline(E.F.cells))}" fill="#d8ceb9"/><path d="${d}" stroke="#fff" stroke-width=".04" stroke-linecap="round" fill="none"/><polygon points="${pts(outline(E.F.cells))}" fill="none" stroke="#17151f" stroke-width=".16" stroke-linejoin="round"/>`; };
 const human = h => $('p' + h).value === 'human';
-const over = () => !free.length;
+const over = () => !free.length, winner = () => G.mis ? G.h : 1 - G.h, board = () => G.frame + (G.mis ? '*' : '');
+// misere can be switched on and off until anyone but a computer Lapis has moved
+const canMis = () => G.log.length < 2 && !G.log.some(m => m.by === 'human') && !pend;
 const same = (a, b) => a.length === b.length && a.every(q => b.includes(q));
 const live = () => pend ? pend.opts.filter(o => same(o.from, pend.sel)) : [];
 const chipXY = o => mid(E.F.P[o.moved[o.moved.length - 1]].c), R = .43, YEL = '#ffd257';
@@ -198,8 +203,8 @@ const draw = () => {
 const pickers = () => { const h = G.h; $('pick').innerHTML = [0, 1, 2, 3, 4, 5].map(r => { const c = E.STATES[h * 6 + r].cells, o = outline(c), p = o.map(xy), X = p.map(q => q[0]), Y = p.map(q => q[1]), cx = (Math.min(...X) + Math.max(...X)) / 2, cy = (Math.min(...Y) + Math.max(...Y)) / 2;
     return `<button data-r="${r}" aria-pressed="${r === ori}" aria-label="Orientation ${r + 1}"><svg viewBox="${cx - 1.7} ${cy - 1.5} 3.4 3"><polygon points="${pts(o)}" fill="${COL[h]}" stroke="#17151f" stroke-width=".07" stroke-linejoin="round"/><path d="${inner(c)}" stroke="#fff" stroke-width=".05" fill="none"/></svg></button>`; }).join(''); };
 const show = () => {
-  free = E.free(G.t, G.h); const T = $('turn'); T.dataset.h = over() ? 1 - G.h : G.h;
-  T.textContent = over() ? `${NAME[1 - G.h]} wins: ${NAME[G.h]} cannot place` : `${NAME[G.h]} ${G.t.length ? 'to place' : 'goes first'}${human(G.h) ? '' : ' (computer)'}`;
+  free = E.free(G.t, G.h); const T = $('turn'); T.dataset.h = over() ? winner() : G.h; const B = $('mis'); B.disabled = !canMis(); B.setAttribute('aria-pressed', !!G.mis);
+  T.textContent = over() ? `${NAME[winner()]} wins${G.mis ? ' (misère)' : ''}: ${NAME[G.h]} cannot place` : `${NAME[G.h]} ${G.t.length ? 'to place' : 'goes first'}${human(G.h) ? '' : ' (computer)'}`;
   $('stay').hidden = $('back').hidden = !pend; $('undo').disabled = !G.hist.length && !pend;
   if (pend) { const k = pend.sel.length, n = pend.near.length; $('msg').textContent = pend.pv ? 'Preview. Tap the same circle again to slide there.' : !k ? 'Nothing will slide. Click a + to bring that sphinx along, or stay here.' : (live().length ? 'Yellow slides together. Click a numbered circle, or stay here.' : 'This group cannot slide.') + (n > 1 ? ' Click \u2713 to leave a sphinx behind, + to bring it along.' : ''); }
   else $('msg').textContent = over() ? `${G.t.length} sphinxes placed.` : '';
@@ -212,7 +217,7 @@ const store = (() => { // one document per game; saved after every move while th
   let who = null; try { who = localStorage.getItem('sphinx-player'); if (!who) localStorage.setItem('sphinx-player', who = id()); } catch { who = id(); }
   let db, on = true, last = null, run = false; const say = t => $('recmsg').textContent = t;
   try { on = localStorage.getItem('sphinx-save') !== 'no'; } catch {} $('keep').checked = on;
-  const record = () => ({ v: 1, game: G.id, rules: 'subset slide, Lapis first, normal play', player: who, board: G.frame, lapis: G.who[0], rufus: G.who[1], started: G.start, undos: G.undos, helped: G.helped, moves: G.log, over: !E.free(G.t, G.h).length, winner: E.free(G.t, G.h).length ? null : NAME[1 - G.h] });
+  const record = () => ({ v: 1, game: G.id, rules: 'subset slide, Lapis first, ' + (G.mis ? 'misere play' : 'normal play'), player: who, board: G.frame, lapis: G.who[0], rufus: G.who[1], started: G.start, undos: G.undos, helped: G.helped, moves: G.log, over: !E.free(G.t, G.h).length, winner: E.free(G.t, G.h).length ? null : NAME[winner()] });
   const flush = async () => { if (run || !db) return; run = true; while (last) { const [k, d] = last; last = null; try { await db.doc('games/' + k).set(d); say(''); } catch { say('Not saved: this link cannot store games.'); } } run = false; };
   // a form cannot update an entry, so a game is sent when it ends, when a new one starts and when the player leaves; the longest entry counts
   let sent = ''; const post = () => { if (!FORM.url || !on || !G?.log?.some(m => m.by === 'human')) return; const d = JSON.stringify(record()), key = G.id + ':' + G.log.length + ':' + G.undos; if (key === sent) return; sent = key;
@@ -237,7 +242,7 @@ try { wk = new Worker(URL.createObjectURL(new Blob([`const E=(${ENG})();onmessag
   wk.onmessage = e => { calls.get(e.data[0])?.(e.data[1]); calls.delete(e.data[0]); }; wk.onerror = () => { wk = null; calls.clear(); busy = 0; next(); }; } catch { wk = null; }
 let token = 0;
 const next = async () => { if (over() || human(G.h) || busy || pend) return; const k = ++token; busy = 1; $('msg').textContent = `${NAME[G.h]} is thinking.`;
-  const [r] = await Promise.all([ask('choose', [G.frame, G.t, G.h, $('p' + G.h).value, 2500]), new Promise(z => setTimeout(z, 700))]); busy = 0; if (k !== token) return next(); if (r) commit(r.m); };
+  const [r] = await Promise.all([ask('choose', [board(), G.t, G.h, $('p' + G.h).value, 2500]), new Promise(z => setTimeout(z, 700))]); busy = 0; if (k !== token) return next(); if (r) commit(r.m); };
 const place = n => { const o = E.slides(G.t, n); if (!o.length) return commit({ t: [...G.t, n], moved: [n], m: 0 });
   pend = { p: n, opts: o, near: E.touching(G.t, n), sel: o[o.length - 1].from }; show(); };
 const near = e => { const m = svg.getScreenCTM(); if (!m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); let b = null, bd = 1.7;
@@ -254,10 +259,11 @@ $('pick').onclick = e => { const b = e.target.closest('button'); if (b) turnTo(+
 $('stay').onclick = () => commit({ t: [...G.t, pend.p], moved: [pend.p], m: 0 });
 const back = () => { pend = null; show(); }; $('back').onclick = back;
 $('undo').onclick = () => { if (pend) return back(); token++; let q = G.hist.pop(); while (q && !human(q.h) && G.hist.length) q = G.hist.pop(); if (q) { G.t = q.t; G.h = q.h; G.last = q.last; G.log.length = G.hist.length; G.undos++; clock = Date.now(); store.save(); } hover = null; show(); next(); };
-$('ana').onclick = async () => { if (busy || over() || pend) return; G.helped++; const k = ++token, h = G.h; busy = 1; $('msg').textContent = 'Playing quick games from here.'; const r = await ask('estimate', [G.frame, G.t, h, 1200]); busy = 0; if (k !== token) return next();
+$('ana').onclick = async () => { if (busy || over() || pend) return; G.helped++; const k = ++token, h = G.h; busy = 1; $('msg').textContent = 'Playing quick games from here.'; const r = await ask('estimate', [board(), G.t, h, 1200]); busy = 0; if (k !== token) return next();
   const a = r.exact ? 0 : r.p > .5 ? h : 1 - h, n = Math.round(100 * Math.max(r.p, 1 - r.p));
   $('msg').textContent = r.exact ? `Certain: with perfect play, ${NAME[r.win ? h : 1 - h]} wins from here.` : n < 58 ? 'Estimate: too close to call.' : `Estimate: ${NAME[a]} ${n < 70 ? 'is slightly ahead' : n < 85 ? 'is ahead' : 'is well ahead'}, winning about ${n} of 100 quick games from here.`; next(); };
-const fresh = () => { token++; if (G) store.post(); G = store.fresh({ frame: $('frame').value, t: [], h: 0, hist: [], last: null }); clock = Date.now(); pend = hover = null; setFrame(); show(); next(); };
+const fresh = () => { token++; if (G) store.post(); G = store.fresh({ frame: $('frame').value, t: [], h: 0, hist: [], last: null, mis: false }); clock = Date.now(); pend = hover = null; setFrame(); show(); next(); };
+$('mis').onclick = () => { if (!canMis()) return; G.mis = !G.mis; show(); };
 $('new').onclick = fresh; $('frame').onchange = fresh; $('p0').onchange = $('p1').onchange = () => { G.who = ['p0', 'p1'].map(i => $(i).value); token++; pend = null; show(); next(); };
 addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.ctrlKey || e.metaKey || e.altKey) return; const key = e.key.toLowerCase(); if (key === 'r') turnTo(ori + 1); else if (key === 'l') turnTo(ori - 1); else if (e.key === 'Escape' && pend) back(); });
 const hot = window.claude?.hot, F = ['frame', 'p1', 'p0'];
