@@ -35,7 +35,7 @@ header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-con
 <p id="msg" aria-live="polite"></p>
 <div id="row"><div id="pick" role="group" aria-label="Orientation of your sphinx"></div>
 <div id="side"><button id="undo">Undo</button><button id="ana">Who is ahead?</button><button id="new">New game</button><output id="open" aria-label="Open positions"></output><div id="turnback"><button id="stay" hidden>Stay here</button><button id="back" hidden>Take back</button></div></div></div>
-<div id="rec"><label style="display:none"><input type="checkbox" id="keep" checked> Save my anonymized game data (moves, game length, etc.) for research on how humans play.</label><span id="recmsg" aria-live="polite"></span><button id="copy">Copy game record</button></div>
+<div id="rec"><label><input type="checkbox" id="keep" checked> Save my anonymized game data (moves, game length, etc.) for research on how humans play.</label><span id="recmsg" aria-live="polite"></span><button id="copy">Copy game record</button></div>
 <div id="set">
 <label for="frame">Board<select id="frame"><option value="D6">Diamond 6<option value="D12" selected>Diamond 12<option value="D18">Diamond 18<option value="B6">Butterfly 6<option value="B8">Butterfly 8<option value="B10">Butterfly 10<option value="H6">Hexagon 6<option value="H8">Hexagon 8<option value="H10">Hexagon 10<option value="S6">Sphinx 6<option value="S8">Sphinx 8<option value="S10">Sphinx 10</select></label>
 <label for="p0">Lapis, blue<select id="p0"><option value="human" selected>Person<option value="casual">Casual AI<option value="strong">Strong AI</select></label>
@@ -197,7 +197,7 @@ const show = () => {
   $('open').textContent = `L: ${E.moverCount(G.t, 0)}, R: ${E.moverCount(G.t, 1)}`;
   pickers(); draw();
 };
-const FORM = { url: '', field: '' }; // web version only: a Google Form that receives each game
+const FORM = { url: 'https://docs.google.com/forms/d/e/1FAIpQLSes8s6hJcfkx90jlx9AYKL5nQAhkEKMX4lXik4WsWptXxcR7A/formResponse', field: 'entry.1515800615' }; // web version only: a Google Form that receives each game
 const store = (() => { // one document per game; saved after every move while the box is ticked
   const id = () => [...crypto.getRandomValues(new Uint8Array(9))].map(x => x.toString(36).padStart(2, '0')).join('');
   let who = null; try { who = localStorage.getItem('sphinx-player'); if (!who) localStorage.setItem('sphinx-player', who = id()); } catch { who = id(); }
@@ -209,10 +209,10 @@ const store = (() => { // one document per game; saved after every move while th
   let sent = ''; const post = () => { if (!FORM.url || !on || !G?.log?.some(m => m.by === 'human')) return; const d = JSON.stringify(record()), key = G.id + ':' + G.log.length + ':' + G.undos; if (key === sent) return; sent = key;
     const b = new URLSearchParams({ [FORM.field]: d }); try { if (!navigator.sendBeacon(FORM.url, b)) throw 0; } catch { fetch(FORM.url, { method: 'POST', mode: 'no-cors', keepalive: true, body: b }).catch(() => { sent = ''; }); } };
   if (FORM.url) { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') post(); }); addEventListener('pagehide', post); }
-  const save = () => { if (FORM.url) { if (!E.free(G.t, G.h).length) post(); return; } if (!on || !G.log.some(m => m.by === 'human')) return; last = [G.id, JSON.parse(JSON.stringify(record()))]; if (db === null) say(''); flush(); };
+  const save = () => { if (FORM.url) { if (!E.free(G.t, G.h).length) post(); return; } if (!on || !G.log.some(m => m.by === 'human')) return; last = [G.id, JSON.parse(JSON.stringify(record()))]; if (db === null) say('Not saved here. You can copy the record instead.'); flush(); };
   $('keep').onchange = e => { on = e.target.checked; try { localStorage.setItem('sphinx-save', on ? 'yes' : 'no'); } catch {} last = null; sent = ''; say(''); if (on) save(); };
   $('copy').onclick = async () => { const s = JSON.stringify(record()); try { await navigator.clipboard.writeText(s); say('Copied.'); } catch { const t = document.createElement('textarea'); t.value = s; document.body.append(t); t.select(); say(document.execCommand('copy') ? 'Copied.' : 'Copying is blocked here.'); t.remove(); } };
-  const got = d => { db = d || null; if (last && !db) say(''); flush(); };
+  const got = d => { db = d || null; if (last && !db) say('Not saved here. You can copy the record instead.'); flush(); };
   window.claude?.use ? window.claude.use('db').then(got, () => got(null)) : got(null);
   return { save, post, fresh: g => Object.assign(g, { id: id(), start: new Date().toISOString(), log: [], undos: 0, helped: 0, who: ['p0', 'p1'].map(i => $(i).value) }) };
 })();
