@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Sphinx Game: Lapis vs. Rufus</title>
+<meta name="description" content="A two-player strategy game with sphinx tiles on the triangular lattice, by Greg Huber."><meta property="og:title" content="Sphinx Game: Lapis vs. Rufus"><meta property="og:description" content="A two-player strategy game with sphinx tiles on the triangular lattice, by Greg Huber.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:wght@400;800&display=swap">
+<style>
+:root{--bg:#cfcecb;--ink:#1b1830;--red:#e04a40;--blue:#3a82d2;--board:#d8ceb9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:var(--bg);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1{font:800 clamp(18px,5.6vw,34px)/1.1 Alegreya,Georgia,serif;margin:0;white-space:nowrap}h1 span{font-weight:400}p{margin:0}
+button,select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);padding:0 12px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{max-width:1240px;margin:auto;padding:14px 16px 32px;display:grid;gap:12px}
+header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between}
+#turn{font-size:20px;font-weight:700}#turn[data-h="1"]{color:#8f1220}#turn[data-h="0"]{color:#173a8c}
+#b{display:block;width:100%;height:min(66vh,60vw);min-height:230px;touch-action:manipulation;cursor:crosshair}
+.chip,.near{cursor:pointer}.chip circle{fill:#fff;stroke:var(--ink);stroke-width:.05}.chip:hover circle{fill:#ffe08a}.chip text{font:700 .3px "Alegreya Sans",sans-serif;text-anchor:middle;fill:var(--ink)}
+</style>
+<main>
+<header><h1>Sphinx Game: <span>Lapis vs. Rufus</span></h1><p id="turn" aria-live="polite"></p></header>
+<svg id="b" role="img" aria-label="Game board"></svg>
+<style>
+#row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#pick{display:grid;grid-template-columns:repeat(3,58px);gap:6px}#side{display:grid;grid-template:52px 52px/auto minmax(150px,auto) auto;gap:6px 8px;align-items:center}#open{grid-area:2/2}#turnback{grid-area:2/3;display:flex;gap:8px;width:0}#turnback button{flex:none}@media(max-width:640px){#side{grid-template-rows:52px 52px auto;padding-inline:0}#turnback{grid-area:3/1/auto/-1;width:auto}#side>button{padding:0 10px}}#open{display:flex;justify-content:center;align-items:center;min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:#fff;padding:0 12px;font-size:16px;font-variant-numeric:tabular-nums}#pick button{padding:2px;width:58px;height:52px;border-color:#0000}#pick button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}#pick svg{width:100%;height:100%;display:block}
+#credit{font-size:15px;border-top:1.5px solid var(--ink);padding-top:12px}#credit a{color:inherit}
+#msg{min-height:26px}
+#rec{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:15px}#rec label{display:flex;gap:8px;align-items:center}#keep{width:20px;height:20px;flex:none;accent-color:var(--ink)}#recmsg{font-weight:700}#copy{margin-left:auto;font-size:15px}
+#set{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;border-top:1.5px solid var(--ink);padding-top:12px}#set label{display:grid;gap:3px;font-size:15px}
+
+</style>
+<p id="msg" aria-live="polite"></p>
+<div id="row"><div id="pick" role="group" aria-label="Orientation of your sphinx"></div>
+<div id="side"><button id="undo">Undo</button><button id="ana">Who is ahead?</button><button id="new">New game</button><output id="open" aria-label="Open positions"></output><div id="turnback"><button id="stay" hidden>Stay here</button><button id="back" hidden>Take back</button></div></div></div>
+<div id="rec"><label style="display:none"><input type="checkbox" id="keep" checked> Save my anonymized game data (moves, game length, etc.) for research on how humans play.</label><span id="recmsg" aria-live="polite"></span><button id="copy">Copy game record</button></div>
+<div id="set">
+<label for="frame">Board<select id="frame"><option value="D6">Diamond 6<option value="D12" selected>Diamond 12<option value="D18">Diamond 18<option value="B6">Butterfly 6<option value="B8">Butterfly 8<option value="B10">Butterfly 10<option value="H6">Hexagon 6<option value="H8">Hexagon 8<option value="H10">Hexagon 10<option value="S6">Sphinx 6<option value="S8">Sphinx 8<option value="S10">Sphinx 10</select></label>
+<label for="p0">Lapis, blue<select id="p0"><option value="human" selected>Person<option value="casual">Casual AI<option value="strong">Strong AI</select></label>
+<label for="p1">Rufus, red<select id="p1"><option value="human">Person<option value="casual" selected>Casual AI<option value="strong">Strong AI</select></label>
+</div>
+<p><b>Rules.</b> Lapis Lazuli (blue) vs. Rufus Rothman (red). Lapis places left-handed sphinxes and Rufus right-handed ones, in turn, on any free cells. Lapis plays first. If the new sphinx shares an edge with sphinxes of the opposite color, it may slide together with any one or more of them, your choice, any distance in one direction, until the edge or another sphinx blocks the way. Those you leave behind stay put. If you cannot place, you lose.</p>
+<p><b>Controls.</b> Pick an orientation (or press R or L to change orientation), point at the board and click. When a slide is possible, numbered circles show where the new sphinx can end up: click one, or choose Stay here. If your sphinx touches several of the opposite color, click an outlined one to add it to the slide (dark outline) or leave it behind (gray outline).</p>
+<p id="credit">© 2026 Greg Huber. Official address: <a href="https://gerghuber.github.io/sphinx-game/">gerghuber.github.io/sphinx-game</a></p>
+</main>
+<script>
+// Rules and computer player. The same function runs in the page and in a worker.
+const ENG = () => {
+  const mod = (a, n) => ((a % n) + n) % n;
+  const verts = ([i, j, u]) => u ? [[i + 1, j], [i, j + 1], [i + 1, j + 1]] : [[i, j], [i + 1, j], [i, j + 1]];
+  const cellOf = v => { const a = v[0][0] + v[1][0] + v[2][0], b = v[0][1] + v[1][1] + v[2][1], u = mod(a, 3) - 1; return [(a - 1 - u) / 3, (b - 1 - u) / 3, u]; };
+  const BASE = [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 0, 1], [1, 0, 1], [0, 1, 0]]; // L-sphinx; last cell is the head
+  const STATES = [];
+  for (const h of [0, 1]) for (let r = 0; r < 6; r++) STATES.push({ h, r, cells: BASE.map(verts).map(t => cellOf(t.map(p => { let [i, j] = h ? [-p[0] - p[1], p[1]] : p; for (let k = 0; k < r; k++) [i, j] = [-j, i + j]; return [i, j]; }))) });
+  const DIRS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
+  const frameCells = name => {
+    const k = name[0], n = +name.slice(1), o = [];
+    if (k === 'B') { // butterfly: two trapezoids sharing their short side
+      const low = ([a, b]) => a >= 0 && b >= 0 && b <= n && a + b <= 2 * n, up = ([a, b]) => b >= n && b <= 2 * n && a <= n && a + b >= n;
+      for (let i = -n; i < 2 * n; i++) for (let j = 0; j < 2 * n; j++) for (const u of [0, 1]) { const v = verts([i, j, u]); if (v.every(low) || v.every(up)) o.push([i, j, u]); }
+      return o;
+    }
+    for (let i = -n; i < 3 * n; i++) for (let j = -n; j < 2 * n; j++) for (const u of [0, 1]) if (verts([i, j, u]).every(([a, b]) =>
+      k === 'D' ? a >= 0 && b >= 0 && a <= n && b <= n : k === 'T' ? a >= 0 && b >= 0 && a + b <= n
+        : k === 'H' ? Math.abs(a) <= n && Math.abs(b) <= n && Math.abs(a + b) <= n
+          : a >= 0 && b >= 0 && a + b <= 3 * n && b <= 2 * n) && (k !== 'S' || (j < n || i + j + u < 2 * n))) o.push([i, j, u]);
+    return o;
+  };
+  let F = null, W = 4, memo = new Map();
+  const build = name => {
+    if (F && F.name === name) return F;
+    memo = new Map();
+    const cells = frameCells(name), id = new Map(cells.map((c, k) => [c.join(), k])), P = [], key = new Map(); W = Math.ceil(cells.length / 32);
+    const lo = Math.min(...cells.map(c => Math.min(c[0], c[1]))) - 4, hi = Math.max(...cells.map(c => Math.max(c[0], c[1]))) + 4;
+    STATES.forEach((s, k) => { for (let i = lo; i <= hi; i++) for (let j = lo; j <= hi; j++) {
+      const c = s.cells.map(([a, b, u]) => [a + i, b + j, u]), q = c.map(x => id.get(x.join()));
+      if (q.includes(undefined)) continue;
+      const m = Array(W).fill(0), nb = Array(W).fill(0); q.forEach(x => m[x >> 5] |= 1 << (x & 31));
+      for (const [a, b, u] of c) for (const y of u ? [[a, b, 0], [a + 1, b, 0], [a, b + 1, 0]] : [[a, b, 1], [a - 1, b, 1], [a, b - 1, 1]]) { const x = id.get(y.join()); if (x !== undefined) nb[x >> 5] |= 1 << (x & 31); }
+      key.set(k + ':' + i + ',' + j, P.length); P.push({ k, h: s.h, i, j, c, m, nb });
+    } });
+    for (const p of P) p.sl = DIRS.map(([a, b]) => key.get(p.k + ':' + (p.i + a) + ',' + (p.j + b)) ?? -1);
+    const flat = [0, 1].map(h => { const L = P.map((p, n) => n).filter(n => P[n].h === h), a = new Int32Array(L.length * W); L.forEach((n, x) => a.set(P[n].m, x * W)); return { L, a }; });
+    return F = { name, cells, P, flat };
+  };
+  const occOf = t => { const o = Array(W).fill(0); for (const p of t) for (let k = 0; k < W; k++) o[k] |= F.P[p].m[k]; return o; };
+  const hit = (a, b) => { for (let k = 0; k < W; k++) if (a[k] & b[k]) return true; return false; };
+  const mob = (o, h) => { const { a } = F.flat[h]; let n = 0; out: for (let k = 0; k < a.length; k += W) { for (let w = 0; w < W; w++) if (a[k + w] & o[w]) continue out; n++; } return n; };
+  const free = (t, h) => { const o = occOf(t); return F.flat[h].L.filter(p => !hit(F.P[p].m, o)); };
+  // the opposing tiles that the new tile p touches
+  const touching = (t, p) => t.filter(q => F.P[q].h !== F.P[p].h && hit(F.P[p].nb, F.P[q].m));
+  // every way to slide the new tile p together with any chosen group of those tiles; the others stay put and block
+  const slides = (t, p) => {
+    const P = F.P, all = touching(t, p), out = [];
+    for (let g0 = 1; g0 < 1 << all.length; g0++) {
+      const from = all.filter((q, k) => g0 >> k & 1), stay = t.filter(q => !from.includes(q)), rest = occOf(stay);
+      for (let d = 0; d < 6; d++) { let g = [...from, p]; for (let m = 1; ; m++) { g = g.map(q => P[q].sl[d]); if (g.some(q => q < 0 || hit(P[q].m, rest))) break; out.push({ p, d, m, t: [...stay, ...g], moved: g, from }); } }
+    }
+    return out;
+  };
+  const moves = (t, h) => free(t, h).flatMap(p => [{ p, d: -1, m: 0, t: [...t, p], moved: [p] }, ...slides(t, p)]);
+  let end = 0, nodes = 0;
+  const TIME = {};
+  const win = (t, h) => {
+    if ((++nodes & 15) === 0 && Date.now() > end) throw TIME;
+    const k = String.fromCharCode(h, ...[...t].sort((a, b) => a - b)); const f = memo.get(k); if (f !== undefined) return f;
+    let r = false; const c = [];
+    for (const m of moves(t, h)) { const o = occOf(m.t), e = mob(o, 1 - h); if (!e) { r = true; break; } c.push([2 * e - mob(o, h), m.t]); }
+    if (!r) { c.sort((a, b) => a[0] - b[0]); for (const x of c) if (!win(x[1], 1 - h)) { r = true; break; } }
+    if (memo.size > 1.5e6) memo.clear(); memo.set(k, r); return r;
+  };
+  // can h, to move, force a win?  true / false / null if there was not enough time
+  const solve = (name, t, h, ms) => { build(name); end = Date.now() + ms; nodes = 0; try { return win(t, h); } catch (e) { if (e !== TIME) throw e; return null; } };
+  // quick estimate: the share of fast skilled games from here that side h, to move, wins.  Each game places tiles only
+  // (no slides); a move is the best of K sampled ones by (positions taken from the opponent) - (own positions lost).
+  const clash = () => F.clash || (F.clash = F.P.map(p => { const o = []; F.P.forEach((q, n) => { if (hit(p.m, q.m)) o.push(n); }); return Int32Array.from(o); }));
+  const rollouts = (t, h, K, n, until) => {
+    const C = clash(), N = F.P.length, side = Uint8Array.from(F.P, p => p.h), o = occOf(t), dead0 = new Uint8Array(N); F.P.forEach((p, k) => { if (hit(p.m, o)) dead0[k] = 1; });
+    const L0 = [0, 1].map(s => F.flat[s].L.filter(k => !dead0[k])), dead = new Uint8Array(N), L = [new Int32Array(L0[0]), new Int32Array(L0[1])]; let w = 0, g = 0;
+    for (; g < n && ((g & 7) || Date.now() < until); g++) {
+      dead.set(dead0); L[0].set(L0[0]); L[1].set(L0[1]); const len = [L0[0].length, L0[1].length]; let s = h;
+      for (;;) {
+        let best = -1, bv = -1e9; const A = L[s];
+        for (let k = 0; k < K && len[s]; k++) { const x = Math.floor(Math.random() * len[s]), p = A[x]; if (dead[p]) { A[x] = A[--len[s]]; k--; continue; }
+          let v = Math.random(); for (const q of C[p]) if (!dead[q]) v += side[q] === s ? -1 : 1; if (v > bv) { bv = v; best = p; } }
+        if (best < 0) break; for (const q of C[best]) dead[q] = 1; s = 1 - s;
+      }
+      if (s !== h) w++;
+    }
+    return [w, g];
+  };
+  const estimate = (name, t, h, ms) => { build(name); const t0 = Date.now(), o = occOf(t);
+    if (mob(o, 0) + mob(o, 1) <= 150) { const r = solve(name, t, h, ms * .5); if (r !== null) return { exact: true, win: r }; }
+    // Best reply for the side to move, then best answer to it: each search flatters its own side, so take the mean of the two.
+    clash(); const stop = Date.now() + Math.max(ms - (Date.now() - t0), ms * .5), a = bestReply(t, h, (Date.now() + stop) / 2), b = moves(a.t, 1 - h).length ? bestReply(a.t, 1 - h, stop) : { p: 0, g: 0 };
+    return { exact: false, p: (a.p + 1 - b.p) / 2, games: a.n + (b.n || 0) }; };
+  // spend the games on the most promising of the 16 best-looking moves
+  const bestReply = (t, h, stop) => {
+    const M = some(moves(t, h), 1200).map(m => ({ t: m.t, v: val(m.t, h) + Math.random(), w: 0, g: 0 })).sort((a, b) => b.v - a.v).slice(0, 16); let n = 0;
+    do { let b = M[0], bu = -1; for (const m of M) { const u = m.g ? m.w / m.g + Math.sqrt(.5 * Math.log(n) / m.g) : 9; if (u > bu) { bu = u; b = m; } } const [w, g] = rollouts(b.t, 1 - h, 8, 8, stop); b.w += g - w; b.g += g; n += g; if (!g) break; } while (Date.now() < stop);
+    const b = M.reduce((a, m) => m.g > a.g ? m : a); return { t: b.t, p: b.g ? b.w / b.g : .5, g: b.g, n }; };
+  const val = (t, h) => { const o = occOf(t), e = mob(o, 1 - h); return e ? mob(o, h) - e : 1e6; };
+  // on large boards, look at a random sample of the moves so that a turn stays short
+  const some = (L, n) => { if (L.length <= n) return L; for (let k = 0; k < n; k++) { const j = k + Math.floor(Math.random() * (L.length - k)); [L[k], L[j]] = [L[j], L[k]]; } return L.slice(0, n); };
+  const choose = (name, t, h, level, ms) => {
+    build(name); const M = some(moves(t, h), 1200).map(m => ({ m, v: val(m.t, h) + Math.random() * .5 })).sort((a, b) => b.v - a.v);
+    if (!M.length) return null; if (M[0].v > 1e5) return { m: M[0].m, proven: true };
+    if (level === 'casual') return { m: M[Math.floor(Math.random() * Math.max(1, M.length / 4))].m };
+    const t0 = Date.now(), o = occOf(t); end = t0 + ms * .65;
+    if (mob(o, 0) + mob(o, 1) <= 150) try { for (const x of M) if (!win(x.m.t, 1 - h)) return { m: x.m, proven: true }; return { m: M[0].m, proven: false }; } catch (e) { if (e !== TIME) throw e; }
+    let best = null; for (const x of M.slice(0, 24)) { let w = 1e9; for (const y of some(moves(x.m.t, 1 - h), 300)) { w = Math.min(w, -val(y.t, 1 - h)); if (best && w <= best.w) break; } if (!best || w > best.w) best = { w, m: x.m }; if (Date.now() > t0 + ms) break; }
+    return { m: best.m };
+  };
+  return { build, verts, STATES, DIRS, free, touching, slides, moves, solve, choose, estimate, rollouts, moverCount: (t, h) => mob(occOf(t), h), get F() { return F; }, get nodes() { return nodes; } };
+};
+{
+const $ = i => document.getElementById(i), E = ENG(), S3 = Math.sqrt(3) / 2, svg = $('b');
+const NAME = ['Lapis', 'Rufus'], COL = ['#3a82d2', '#e04a40'], EDGE = '#17151f';
+const xy = ([i, j]) => [i + j / 2, -j * S3], pts = L => L.map(p => xy(p).map(v => v.toFixed(3)).join()).join(' ');
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+// state: t = placement numbers on the board, h = side to move, hist = earlier positions
+let G, ori = 0, pend = null, hover = null, free = [], busy = 0, wk = null, calls = new Map(), seq = 0;
+const outline = c => { const m = new Map(); for (const x of c) { const v = E.verts(x), r = x[2] ? [v[0], v[2], v[1]] : v; for (let k = 0; k < 3; k++) { const a = r[k], b = r[(k + 1) % 3], back = b + '|' + a; m.has(back) ? m.delete(back) : m.set(a + '|' + b, [a, b]); } }
+  const nx = new Map([...m.values()].map(([a, b]) => [a.join(), b])), s = [...m.values()][0][0], o = [s]; for (let p = nx.get(s.join()); p.join() !== s.join(); p = nx.get(p.join())) o.push(p); return o; };
+// thin white lattice lines inside a piece
+const inner = c => { const m = new Map(); for (const x of c) { const v = E.verts(x); for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) { const k = [v[a], v[b]].map(String).sort().join('|'), e = m.get(k); e ? e.n++ : m.set(k, { n: 1, d: 'M' + pts([v[a]]) + 'L' + pts([v[b]]) }); } }
+  return [...m.values()].filter(e => e.n > 1).map(e => e.d).join(''); };
+const mid = c => { let x = 0, y = 0; for (const q of c) for (const v of E.verts(q)) { const p = xy(v); x += p[0] / 18; y += p[1] / 18; } return [x, y]; };
+const headXY = c => { const v = E.verts(c[5]).map(xy); return [(v[0][0] + v[1][0] + v[2][0]) / 3, (v[0][1] + v[1][1] + v[2][1]) / 3]; };
+const tile = (n, o = {}) => { const P = E.F.P[n], e = headXY(P.c); return `<g data-n="${n}" opacity="${o.op || 1}"><polygon points="${pts(outline(P.c))}" fill="${COL[P.h]}" stroke="none"/><path d="${inner(P.c)}" stroke="#fff" stroke-width=".04" stroke-linecap="round" fill="none"/><polygon points="${pts(outline(P.c))}" fill="none" stroke="${o.ring || EDGE}" stroke-width="${o.ring ? .13 : .07}" stroke-linejoin="round"/><circle cx="${e[0]}" cy="${e[1]}" r=".12" fill="#fff"/></g>`; };
+const box = () => { const p = E.F.cells.flatMap(E.verts).map(xy), X = p.map(q => q[0]), Y = p.map(q => q[1]); return [Math.min(...X) - .2, Math.min(...Y) - .2, Math.max(...X) - Math.min(...X) + .4, Math.max(...Y) - Math.min(...Y) + .4]; };
+let base = '';
+const setFrame = () => { E.build(G.frame); svg.setAttribute('viewBox', box().join(' ')); const seen = new Set(); let d = '';
+  for (const c of E.F.cells) { const v = E.verts(c); for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) { const k = [v[a], v[b]].map(String).sort().join('|'); if (!seen.has(k)) { seen.add(k); d += 'M' + pts([v[a]]) + 'L' + pts([v[b]]); } } }
+  base = `<polygon points="${pts(outline(E.F.cells))}" fill="#d8ceb9"/><path d="${d}" stroke="#fff" stroke-width=".04" stroke-linecap="round" fill="none"/><polygon points="${pts(outline(E.F.cells))}" fill="none" stroke="#17151f" stroke-width=".16" stroke-linejoin="round"/>`; };
+const human = h => $('p' + h).value === 'human';
+const over = () => !free.length;
+const same = (a, b) => a.length === b.length && a.every(q => b.includes(q));
+const draw = () => {
+  let s = base; const opts = pend ? pend.opts.filter(o => same(o.from, pend.sel)) : [];
+  for (const n of G.t) if (!pend || !pend.near.includes(n)) s += tile(n, G.last && G.last.includes(n) ? { ring: '#ffd257' } : {});
+  if (pend) { for (const n of pend.near) if (!pend.sel.includes(n)) s += `<g class="near">${tile(n, { ring: '#8d8aa0' })}</g>`; for (const n of pend.sel) s += `<g class="near">${tile(n, { ring: '#1b1830' })}</g>`; s += tile(pend.p, { ring: '#1b1830' });
+    for (const o of opts) { const q = mid(E.F.P[o.moved[o.moved.length - 1]].c); s += `<g class="chip" data-o="${pend.opts.indexOf(o)}"><circle cx="${q[0]}" cy="${q[1]}" r=".3"/><text x="${q[0]}" y="${q[1] + .1}" font-size=".3">${o.m}</text></g>`; } }
+  else if (hover !== null && !busy && !over()) s += tile(hover, { op: .5 });
+  svg.innerHTML = s;
+};
+const pickers = () => { const h = G.h; $('pick').innerHTML = [0, 1, 2, 3, 4, 5].map(r => { const c = E.STATES[h * 6 + r].cells, o = outline(c), p = o.map(xy), X = p.map(q => q[0]), Y = p.map(q => q[1]), cx = (Math.min(...X) + Math.max(...X)) / 2, cy = (Math.min(...Y) + Math.max(...Y)) / 2;
+    return `<button data-r="${r}" aria-pressed="${r === ori}" aria-label="Orientation ${r + 1}"><svg viewBox="${cx - 1.7} ${cy - 1.5} 3.4 3"><polygon points="${pts(o)}" fill="${COL[h]}" stroke="#17151f" stroke-width=".07" stroke-linejoin="round"/><path d="${inner(c)}" stroke="#fff" stroke-width=".05" fill="none"/></svg></button>`; }).join(''); };
+const show = () => {
+  free = E.free(G.t, G.h); const T = $('turn'); T.dataset.h = over() ? 1 - G.h : G.h;
+  T.textContent = over() ? `${NAME[1 - G.h]} wins: ${NAME[G.h]} cannot place` : `${NAME[G.h]} ${G.t.length ? 'to place' : 'goes first'}${human(G.h) ? '' : ' (computer)'}`;
+  $('stay').hidden = $('back').hidden = !pend; $('undo').disabled = !G.hist.length && !pend;
+  if (pend) $('msg').textContent = !pend.sel.length ? 'No sphinx chosen to slide. Click an outlined one, or stay here.' : (pend.opts.some(o => same(o.from, pend.sel)) ? 'Click a numbered circle to slide, or stay here.' : 'This group cannot slide.') + (pend.near.length > 1 ? ' Click an outlined sphinx to add it to the slide or leave it behind.' : '');
+  else $('msg').textContent = over() ? `${G.t.length} sphinxes placed.` : '';
+  $('open').textContent = `L: ${E.moverCount(G.t, 0)}, R: ${E.moverCount(G.t, 1)}`;
+  pickers(); draw();
+};
+const FORM = { url: '', field: '' }; // web version only: a Google Form that receives each game
+const store = (() => { // one document per game; saved after every move while the box is ticked
+  const id = () => [...crypto.getRandomValues(new Uint8Array(9))].map(x => x.toString(36).padStart(2, '0')).join('');
+  let who = null; try { who = localStorage.getItem('sphinx-player'); if (!who) localStorage.setItem('sphinx-player', who = id()); } catch { who = id(); }
+  let db, on = true, last = null, run = false; const say = t => $('recmsg').textContent = t;
+  try { on = localStorage.getItem('sphinx-save') !== 'no'; } catch {} $('keep').checked = on;
+  const record = () => ({ v: 1, game: G.id, rules: 'subset slide, Lapis first, normal play', player: who, board: G.frame, lapis: G.who[0], rufus: G.who[1], started: G.start, undos: G.undos, helped: G.helped, moves: G.log, over: !E.free(G.t, G.h).length, winner: E.free(G.t, G.h).length ? null : NAME[1 - G.h] });
+  const flush = async () => { if (run || !db) return; run = true; while (last) { const [k, d] = last; last = null; try { await db.doc('games/' + k).set(d); say(''); } catch { say('Not saved: this link cannot store games.'); } } run = false; };
+  // a form cannot update an entry, so a game is sent when it ends, when a new one starts and when the player leaves; the longest entry counts
+  let sent = ''; const post = () => { if (!FORM.url || !on || !G?.log?.some(m => m.by === 'human')) return; const d = JSON.stringify(record()), key = G.id + ':' + G.log.length + ':' + G.undos; if (key === sent) return; sent = key;
+    const b = new URLSearchParams({ [FORM.field]: d }); try { if (!navigator.sendBeacon(FORM.url, b)) throw 0; } catch { fetch(FORM.url, { method: 'POST', mode: 'no-cors', keepalive: true, body: b }).catch(() => { sent = ''; }); } };
+  if (FORM.url) { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') post(); }); addEventListener('pagehide', post); }
+  const save = () => { if (FORM.url) { if (!E.free(G.t, G.h).length) post(); return; } if (!on || !G.log.some(m => m.by === 'human')) return; last = [G.id, JSON.parse(JSON.stringify(record()))]; if (db === null) say(''); flush(); };
+  $('keep').onchange = e => { on = e.target.checked; try { localStorage.setItem('sphinx-save', on ? 'yes' : 'no'); } catch {} last = null; sent = ''; say(''); if (on) save(); };
+  $('copy').onclick = async () => { const s = JSON.stringify(record()); try { await navigator.clipboard.writeText(s); say('Copied.'); } catch { const t = document.createElement('textarea'); t.value = s; document.body.append(t); t.select(); say(document.execCommand('copy') ? 'Copied.' : 'Copying is blocked here.'); t.remove(); } };
+  const got = d => { db = d || null; if (last && !db) say(''); flush(); };
+  window.claude?.use ? window.claude.use('db').then(got, () => got(null)) : got(null);
+  return { save, post, fresh: g => Object.assign(g, { id: id(), start: new Date().toISOString(), log: [], undos: 0, helped: 0, who: ['p0', 'p1'].map(i => $(i).value) }) };
+})();
+let clock = Date.now();
+const commit = o => { const q = E.F.P[o.p ?? o.moved[o.moved.length - 1]], pos = n => { const x = E.F.P[n]; return [x.k, x.i, x.j]; };
+  G.log.push({ by: $('p' + G.h).value, at: [q.k, q.i, q.j], ...(o.m ? { dir: o.d, steps: o.m, with: o.from.map(pos) } : {}), ms: Date.now() - clock }); clock = Date.now();
+  const before = G.t; G.hist.push({ t: G.t, h: G.h, last: G.last }); G.t = o.t; G.last = o.moved; G.h = 1 - G.h; pend = null; hover = null; store.save(); show();
+  if (o.m && !still) { const [a, b] = E.DIRS[o.d], [x, y] = xy([-a * o.m, -b * o.m]); for (const n of o.moved) svg.querySelector(`[data-n="${n}"]`)?.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], { duration: 160 + 70 * o.m, easing: 'ease-out' }); }
+  setTimeout(next, o.m && !still ? 350 : 60); };
+// the computer thinks in a worker; if none is available it thinks here
+const ask = (fn, args) => { if (!wk) return new Promise(r => setTimeout(() => r(E[fn](...args)), 30)); return new Promise(r => { calls.set(++seq, r); wk.postMessage([seq, fn, args]); }); };
+try { wk = new Worker(URL.createObjectURL(new Blob([`const E=(${ENG})();onmessage=e=>{const [n,f,a]=e.data;postMessage([n,E[f](...a)])}`], { type: 'text/javascript' })));
+  wk.onmessage = e => { calls.get(e.data[0])?.(e.data[1]); calls.delete(e.data[0]); }; wk.onerror = () => { wk = null; calls.clear(); busy = 0; next(); }; } catch { wk = null; }
+let token = 0;
+const next = async () => { if (over() || human(G.h) || busy || pend) return; const k = ++token; busy = 1; $('msg').textContent = `${NAME[G.h]} is thinking.`;
+  const [r] = await Promise.all([ask('choose', [G.frame, G.t, G.h, $('p' + G.h).value, 2500]), new Promise(z => setTimeout(z, 700))]); busy = 0; if (k !== token) return next(); if (r) commit(r.m); };
+const place = n => { const o = E.slides(G.t, n); if (!o.length) return commit({ t: [...G.t, n], moved: [n], m: 0 });
+  pend = { p: n, opts: o, near: E.touching(G.t, n), sel: o[o.length - 1].from }; show(); };
+const near = e => { const m = svg.getScreenCTM(); if (!m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); let b = null, bd = 1.7;
+  for (const n of free) { const P = E.F.P[n]; if (P.k % 6 !== ori) continue; const q = mid(P.c), d = (q[0] - p.x) ** 2 + (q[1] - p.y) ** 2; if (d < bd) { bd = d; b = n; } } return b; };
+const mine = () => !busy && !over() && human(G.h);
+let ptr = null;
+svg.addEventListener('pointermove', e => { ptr = e; if (!mine() || pend || e.pointerType === 'touch') return; const n = near(e); if (n !== hover) { hover = n; draw(); } });
+svg.addEventListener('pointerleave', () => { ptr = null; if (hover !== null) { hover = null; draw(); } });
+svg.addEventListener('click', e => { if (!mine()) return; if (pend) { const c = e.target.closest('.chip'); if (c) return commit(pend.opts[+c.dataset.o]);
+    const g = e.target.closest('.near'); if (g) { const q = +g.querySelector('[data-n]').dataset.n; pend.sel = pend.sel.includes(q) ? pend.sel.filter(z => z !== q) : [...pend.sel, q]; show(); } return; } const n = near(e); if (n !== null) place(n); else $('msg').textContent = 'That orientation does not fit there.'; });
+const turnTo = r => { ori = (r + 6) % 6; hover = null; if (ptr && mine() && !pend) hover = near(ptr); pickers(); draw(); };
+$('pick').onclick = e => { const b = e.target.closest('button'); if (b) turnTo(+b.dataset.r); };
+$('stay').onclick = () => commit({ t: [...G.t, pend.p], moved: [pend.p], m: 0 });
+const back = () => { pend = null; show(); }; $('back').onclick = back;
+$('undo').onclick = () => { if (pend) return back(); token++; let q = G.hist.pop(); while (q && !human(q.h) && G.hist.length) q = G.hist.pop(); if (q) { G.t = q.t; G.h = q.h; G.last = q.last; G.log.length = G.hist.length; G.undos++; clock = Date.now(); store.save(); } hover = null; show(); next(); };
+$('ana').onclick = async () => { if (busy || over() || pend) return; G.helped++; const k = ++token, h = G.h; busy = 1; $('msg').textContent = 'Playing quick games from here.'; const r = await ask('estimate', [G.frame, G.t, h, 1200]); busy = 0; if (k !== token) return next();
+  const a = r.exact ? 0 : r.p > .5 ? h : 1 - h, n = Math.round(100 * Math.max(r.p, 1 - r.p));
+  $('msg').textContent = r.exact ? `Certain: with perfect play, ${NAME[r.win ? h : 1 - h]} wins from here.` : n < 58 ? 'Estimate: too close to call.' : `Estimate: ${NAME[a]} ${n < 70 ? 'is slightly ahead' : n < 85 ? 'is ahead' : 'is well ahead'}, winning about ${n} of 100 quick games from here.`; next(); };
+const fresh = () => { token++; if (G) store.post(); G = store.fresh({ frame: $('frame').value, t: [], h: 0, hist: [], last: null }); clock = Date.now(); pend = hover = null; setFrame(); show(); next(); };
+$('new').onclick = fresh; $('frame').onchange = fresh; $('p0').onchange = $('p1').onchange = () => { G.who = ['p0', 'p1'].map(i => $(i).value); token++; pend = null; show(); next(); };
+addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.ctrlKey || e.metaKey || e.altKey) return; const key = e.key.toLowerCase(); if (key === 'r') turnTo(ori + 1); else if (key === 'l') turnTo(ori - 1); else if (e.key === 'Escape' && pend) back(); });
+const hot = window.claude?.hot, F = ['frame', 'p1', 'p0'];
+hot?.snapshot(() => ({ v: 3, G, ori, f: F.map(i => $(i).value) }));
+const fresh0 = () => { $('frame').value = 'D12'; fresh(); };
+const start = d => { if (d?.G && d.v === 3) { F.forEach((i, n) => $(i).value = d.f[n]); G = d.G; ori = d.ori; if (!$('frame').value) return fresh0(); setFrame(); show(); next(); } else fresh(); };
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script></body></html>
